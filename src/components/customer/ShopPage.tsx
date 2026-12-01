@@ -3,6 +3,7 @@ import { supabase, Product, Seller, Review } from '../../lib/supabase';
 import { useCategories, searchProducts, shopUrl } from '../../lib/catalog';
 import ProductCard from './ProductCard';
 import StarRating from '../StarRating';
+import { coverageLabel } from '../../lib/deliveryCoverage';
 import { ArrowLeft, BadgeCheck, MapPin, Instagram, Share2, Package, Star, Calendar, Search } from 'lucide-react';
 
 interface Props { handle?: string; seller?: Seller | null; onBack: () => void; onProductClick: (p: Product) => void }
@@ -98,6 +99,7 @@ export default function ShopPage({ handle, seller: initial, onBack, onProductCli
             </div>
           </div>
           {seller?.shop_description && <p className="text-sm text-muted-foreground mt-4 max-w-3xl">{seller.shop_description}</p>}
+          {seller && <p className="text-sm text-foreground mt-4">{coverageLabel(seller.delivery_provinces)}</p>}
           <div className="grid grid-cols-3 gap-3 mt-5">
             {[{ icon: Package, label: 'Products', value: products.length }, { icon: Star, label: 'Rating', value: avg ? avg.toFixed(1) : '—' }, { icon: BadgeCheck, label: 'Reviews', value: reviews.length }].map(s => (
               <div key={s.label} className="rounded-2xl bg-muted p-3 text-center">

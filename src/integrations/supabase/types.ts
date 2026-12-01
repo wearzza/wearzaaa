@@ -613,6 +613,7 @@ export type Database = {
           citizenship_front_url: string | null
           commission_rate: number
           created_at: string | null
+          delivery_provinces: string[]
           district: string | null
           document_url: string | null
           email: string
@@ -652,6 +653,7 @@ export type Database = {
           citizenship_front_url?: string | null
           commission_rate?: number
           created_at?: string | null
+          delivery_provinces?: string[]
           district?: string | null
           document_url?: string | null
           email: string
@@ -690,6 +692,7 @@ export type Database = {
           citizenship_front_url?: string | null
           commission_rate?: number
           created_at?: string | null
+          delivery_provinces?: string[]
           district?: string | null
           document_url?: string | null
           email?: string

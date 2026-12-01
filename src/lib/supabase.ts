@@ -58,6 +58,7 @@ export interface Seller {
   commission_rate: number;
   shop_slug?: string;
   self_delivery?: boolean;
+  delivery_provinces?: string[];
   refund_policy_agreed?: boolean;
   policy_version?: string;
   policies_accepted_at?: string;

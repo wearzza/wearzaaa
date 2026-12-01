@@ -5,7 +5,9 @@ import { useSeller } from '../../contexts/SellerContext';
 import { PROVINCES, getDistricts, getMunicipalities } from '../../lib/nepalLocations';
 import { Store, ArrowLeft, Check, Camera, Upload, Shield, FileText, MapPin, Navigation, CreditCard } from 'lucide-react';
 import PasswordField from '../PasswordField';
-import { POLICY_VERSION, SELLER_TC, REFUND_POLICY } from '../../lib/sellerPolicies';
+import { POLICY_VERSION, SELLER_TC, REFUND_POLICY, POLICY_NOTICE } from '../../lib/sellerPolicies';
+import DeliveryProvincePicker from './DeliveryProvincePicker';
+import { validDeliveryProvinces } from '../../lib/deliveryCoverage';
 import { COMMISSION_PERCENT } from '../../lib/commerce';
 import Button from '../ui/Button';
 
@@ -50,6 +52,7 @@ export default function SellerAuth({ onBack, onSuccess }: Props) {
   const [loading, setLoading] = useState(false);
   const [selfDelivery, setSelfDelivery] = useState<'' | 'yes' | 'no'>('');
   const [policies, setPolicies] = useState({ tc: false, refund: false });
+  const [deliveryProvinces, setDeliveryProvinces] = useState<string[]>([]);
 
   async function handleLogin() {
     setError('');
@@ -68,6 +71,7 @@ export default function SellerAuth({ onBack, onSuccess }: Props) {
     setError('');
     setLoading(true);
     if (selfDelivery !== 'yes') { setError('Only sellers who deliver orders themselves can join Wearza.'); setLoading(false); return; }
+    if (!validDeliveryProvinces(deliveryProvinces)) { setError('Choose at least one delivery province.'); setLoading(false); return; }
     if (!policies.tc || !policies.refund) { setError('Please tick the Terms & Conditions and the Refund & Return Policy.'); setLoading(false); return; }
     if (!form.terms_business_agreed || !form.terms_legal_agreed) { setError('You must agree to both agreements'); setLoading(false); return; }
     if (!form.face_image_url) { setError('Face verification is required'); setLoading(false); return; }
@@ -91,9 +95,10 @@ export default function SellerAuth({ onBack, onSuccess }: Props) {
       terms_agreed: true, terms_business_agreed: form.terms_business_agreed, terms_legal_agreed: form.terms_legal_agreed,
       commission_rate: COMMISSION_PERCENT, self_delivery: true, refund_policy_agreed: true,
       policy_version: POLICY_VERSION, policies_accepted_at: new Date().toISOString(),
+      delivery_provinces: deliveryProvinces,
     }).select().single();
 
-    if (ie || !data) { setError('Failed to create account. Please try again.'); setLoading(false); return; }
+    if (ie || !data) { setError(ie?.message || 'Failed to create account. Please try again.'); setLoading(false); return; }
     setSeller(data as Seller);
     setLoading(false);
     onSuccess();
@@ -421,6 +426,8 @@ export default function SellerAuth({ onBack, onSuccess }: Props) {
                 {selfDelivery === 'no' && <p role="alert" className="mt-3 text-xs font-medium text-destructive">Sorry, only sellers who handle their own delivery can sell on Wearza.</p>}
               </div>
 
+              <DeliveryProvincePicker value={deliveryProvinces} onChange={setDeliveryProvinces} />
+              <p className="text-xs text-muted-foreground">{POLICY_NOTICE}</p>
               {[
                 { key: 'tc' as const, title: 'Terms & Conditions', items: SELLER_TC, label: 'I have read and agree to the Wearza Seller Terms & Conditions.' },
                 { key: 'refund' as const, title: 'Refund & Return Policy', items: REFUND_POLICY, label: 'I agree to follow the Wearza Refund & Return Policy for all my orders.' },
@@ -480,7 +487,7 @@ export default function SellerAuth({ onBack, onSuccess }: Props) {
 
               <div className="flex gap-3">
                 <button onClick={() => setStep(3)} className="flex-1 py-3 rounded-xl font-bold text-sm border border-gray-200 text-gray-600">Back</button>
-                <button onClick={handleSignup} disabled={loading || selfDelivery !== 'yes' || !policies.tc || !policies.refund || !form.terms_business_agreed || !form.terms_legal_agreed} className="flex-1 py-3.5 rounded-xl font-bold text-white text-sm disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #ff3b30, #e8251a)' }}>{loading ? 'Creating...' : 'Submit Application'}</button>
+                <Button onClick={handleSignup} disabled={loading || !validDeliveryProvinces(deliveryProvinces) || selfDelivery !== 'yes' || !policies.tc || !policies.refund || !form.terms_business_agreed || !form.terms_legal_agreed} className="flex-1 py-3.5">{loading ? 'Creating...' : 'Submit Application'}</Button>
               </div>
             </div>
           )}

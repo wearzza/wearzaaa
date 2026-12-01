@@ -12,3 +12,5 @@
 - [x] Verify phone-free tracking and product moderation on desktop and phone.
 - [x] Add seller size/color variants, size units, optional measurements, variant prices and individual/selected/all free delivery.
 - [x] Carry selected options, prices and delivery through customer purchases and saved order details; test desktop and phone.
+- [x] Strengthen seller policies and record renewed acceptance with minimum one-province delivery coverage.
+- [x] Show coverage to customers, enforce it at checkout, and verify seller/customer flows.

@@ -78,6 +78,13 @@
       "when": 1794040741012,
       "tag": "0010_atomic_variant_checkout",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796142511193,
+      "tag": "0011_seller_province_delivery_commitment",
+      "breakpoints": true
     }
   ]
 }

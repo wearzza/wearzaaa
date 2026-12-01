@@ -5,6 +5,7 @@ import StarRating from '../StarRating';
 import { ArrowLeft, ShoppingCart, Zap, Shield, Truck, Star, MessageSquare } from 'lucide-react';
 import Button from '../ui/Button';
 import { sizeLabel } from '../../lib/productVariants';
+import { coverageLabel } from '../../lib/deliveryCoverage';
 
 interface Props {
   product: Product;
@@ -142,6 +143,7 @@ export default function ProductDetail({ product, onBack, onCheckout, onShopClick
           <div className="flex gap-3 mb-3"><Button variant="outline" disabled={!ready} onClick={() => add()} className="flex-1 py-3"><ShoppingCart size={16} />Add to Cart</Button><Button disabled={!ready} onClick={() => add(true)} className="flex-1 py-3"><Zap size={16} />Buy Now</Button></div>
           {cartNotice && <p role="status" className="text-sm text-chart-green mb-3">{cartNotice}</p>}
           <p className="text-sm flex items-center gap-2 mb-5 text-chart-green"><Truck size={16} />{product.free_delivery ? 'Free delivery' : 'Delivery fee confirmed by seller'}</p>
+          <p className="text-sm text-muted-foreground mb-5">{coverageLabel(product.sellers?.delivery_provinces)}</p>
 
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="p-3 bg-gray-50 rounded-xl"><Truck size={18} className="mx-auto mb-1 text-gray-600" /><p className="text-xs text-gray-500">{product.free_delivery ? 'Free Delivery' : 'Seller Delivery'}</p></div>

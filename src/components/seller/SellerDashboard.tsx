@@ -14,6 +14,8 @@ import SellerRules from './SellerRules';
 import CommissionPayTab from './CommissionPayTab';
 import Button from '../ui/Button';
 import ProductsTab from './ProductsTab';
+import { validDeliveryProvinces } from '../../lib/deliveryCoverage';
+import { POLICY_VERSION } from '../../lib/sellerPolicies';
 
 type Tab = 'overview' | 'commission' | 'products' | 'orders' | 'promos' | 'reviews' | 'notifications' | 'branding' | 'settings' | 'rules';
 
@@ -97,6 +99,7 @@ export default function SellerDashboard() {
       </aside>
 
       <main className="flex-1 min-w-0 p-4 md:p-8 overflow-x-hidden">
+        {(!validDeliveryProvinces(seller.delivery_provinces) || seller.policy_version !== POLICY_VERSION) && <div role="alert" className="mb-6 border-l-4 border-primary pl-4 py-3 text-foreground"><p className="font-semibold">Confirm your delivery provinces and updated policies</p><p className="text-sm text-muted-foreground my-2">New orders are paused until you choose at least one province. Existing orders still need to be fulfilled.</p><Button onClick={() => setTab('rules')}>Review rules & delivery</Button></div>}
          {tab === 'overview' && <><ShopLinkCard seller={seller} /><SellerAnalytics seller={seller} onNavigate={setTab} /></>}
         {tab === 'commission' && <CommissionPayTab seller={seller} />}
         {tab === 'products' && <ProductsTab seller={seller} />}

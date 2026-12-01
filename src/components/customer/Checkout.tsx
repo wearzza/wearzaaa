@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useCart } from '../../contexts/CartContext';
 import { supabase } from '../../lib/supabase';
 import { PROVINCES, getDistricts, getMunicipalities } from '../../lib/nepalLocations';
@@ -6,6 +6,9 @@ import { ArrowLeft, Check, Tag, MapPin, Phone, User, Truck, Navigation } from 'l
 import { saveTrackedOrder } from '../../lib/orderTracking';
 import Button from '../ui/Button';
 import { cartKey, itemPrice, selectionFor, sizeLabel, deliveryLabel } from '../../lib/productVariants';
+import { coverageLabel, deliversTo } from '../../lib/deliveryCoverage';
+import { POLICY_VERSION } from '../../lib/sellerPolicies';
+import type { Seller } from '../../lib/supabase';
 
 interface Props {
   onBack: () => void;
@@ -24,6 +27,23 @@ export default function Checkout({ onBack, onSuccess }: Props) {
   const [promoError, setPromoError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [orderError, setOrderError] = useState('');
+  const [shops, setShops] = useState<Pick<Seller, 'id' | 'business_name' | 'delivery_provinces' | 'policy_version'>[]>([]);
+  const [coverageLoaded, setCoverageLoaded] = useState(false);
+  const sellerIds = [...new Set(items.map(i => i.product.seller_id))].sort().join(',');
+  useEffect(() => {
+    let active = true;
+    setCoverageLoaded(false);
+    if (!sellerIds) return;
+    supabase.from('sellers').select('id,business_name,delivery_provinces,policy_version').in('id', sellerIds.split(',')).then(({ data, error }) => {
+      if (!active) return;
+      setShops(data || []);
+      setCoverageLoaded(!error && data?.length === sellerIds.split(',').length);
+      if (error) setOrderError('Could not check delivery coverage. Please reopen checkout to try again.');
+    });
+    return () => { active = false; };
+  }, [sellerIds]);
+  const supportedProvinces = coverageLoaded ? PROVINCES.filter(p => shops.every(s => s.policy_version === POLICY_VERSION && deliversTo(s.delivery_provinces, p))) : [];
+  const deliveryReady = supportedProvinces.includes(form.province);
 
   const grandTotal = Math.max(0, totalPrice - promoDiscount);
   const districts = getDistricts(form.province);
@@ -53,6 +73,7 @@ export default function Checkout({ onBack, onSuccess }: Props) {
   async function placeOrder() {
     if (!form.name.trim() || !form.phone.trim() || !form.address.trim() || items.length === 0) return;
     if (!form.province || !form.district || !form.municipality || !form.ward_number) return;
+    if (!deliveryReady) { setOrderError('Choose a province served by every shop in your cart, or remove items from shops that cannot deliver there.'); return; }
     setSubmitting(true);
     setOrderError('');
 
@@ -114,6 +135,12 @@ export default function Checkout({ onBack, onSuccess }: Props) {
         <div className="min-w-0 md:col-span-3 space-y-4">
           <div className="bg-white rounded-2xl p-5 space-y-4" style={{ boxShadow: '0 2px 16px rgba(0,0,0,0.06)' }}>
             <h2 className="font-bold text-gray-800">Delivery Information</h2>
+            <section className="border-b border-border pb-4 text-foreground">
+              <h3 className="font-semibold text-sm mb-2">Shop delivery coverage</h3>
+              {!coverageLoaded ? <p className="text-sm text-muted-foreground">Checking delivery provinces…</p> : shops.map(shop => <p key={shop.id} className="text-sm mb-2"><span className="font-medium">{shop.business_name}</span> · {coverageLabel(shop.delivery_provinces)}</p>)}
+              {coverageLoaded && supportedProvinces.length === 0 && <p role="alert" className="text-sm text-destructive">These shops have no shared delivery province or have not confirmed their policies. Remove unavailable items or order from shops with matching coverage.</p>}
+              {form.province && !deliveryReady && <p role="alert" className="text-sm text-destructive">One or more shops cannot deliver to this province.</p>}
+            </section>
             <div>
               <label className="text-sm font-medium text-gray-700 mb-1.5 flex items-center gap-1.5"><User size={14} /> Full Name *</label>
               <input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-red-400" />
@@ -135,7 +162,7 @@ export default function Checkout({ onBack, onSuccess }: Props) {
                   <label className="text-xs font-medium text-gray-600 mb-1 block">Province *</label>
                   <select value={form.province} onChange={e => setForm({ ...form, province: e.target.value, district: '', municipality: '' })} className="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-red-400 bg-white">
                     <option value="">Select Province</option>
-                    {PROVINCES.map(p => <option key={p} value={p}>{p}</option>)}
+                    {PROVINCES.map(p => <option key={p} value={p} disabled={!supportedProvinces.includes(p)}>{p}{supportedProvinces.includes(p) ? '' : ' — unavailable'}</option>)}
                   </select>
                 </div>
                 <div>
@@ -212,11 +239,10 @@ export default function Checkout({ onBack, onSuccess }: Props) {
             </div>
 
             {orderError && <p role="alert" className="text-sm text-destructive mt-4">{orderError}</p>}
-            <button onClick={placeOrder} disabled={submitting || !form.name.trim() || !form.phone.trim() || !form.address.trim() || !locationReady}
-              className="w-full mt-4 py-4 rounded-2xl font-bold text-white text-sm disabled:opacity-50 transition-all hover:opacity-90 active:scale-95"
-              style={{ background: 'linear-gradient(135deg, #ff3b30 0%, #e8251a 100%)' }}>
+            <Button onClick={placeOrder} disabled={submitting || !deliveryReady || !form.name.trim() || !form.phone.trim() || !form.address.trim() || !locationReady}
+              className="w-full mt-4 py-4">
               {submitting ? 'Placing Order...' : `Place Order • Rs. ${grandTotal.toLocaleString()}`}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
