@@ -20,6 +20,7 @@ export type Database = {
           updated_at: string | null
           value: string | null
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string | null
@@ -45,6 +46,7 @@ export type Database = {
           title: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           button_link?: string | null
           button_text?: string | null
@@ -84,6 +86,7 @@ export type Database = {
           sort_order: number
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string | null
@@ -131,6 +134,7 @@ export type Database = {
           seller_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           amount: number
@@ -174,6 +178,7 @@ export type Database = {
           seller_id: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -221,6 +226,7 @@ export type Database = {
           total_price: number
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           free_delivery?: boolean
@@ -318,6 +324,7 @@ export type Database = {
           updated_at: string | null
           ward_number: number | null
         }
+        ComputedFields: never
         Insert: {
           cancellation_details?: string | null
           cancellation_reason?: string | null
@@ -402,6 +409,7 @@ export type Database = {
           phone: string
           verified: boolean
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           code: string
@@ -443,10 +451,11 @@ export type Database = {
           size_system: string
           stock: number
           updated_at: string | null
-          variants: Json
+          variants: NonNullable<Json>
           video_data: string | null
           video_url: string | null
         }
+        ComputedFields: never
         Insert: {
           avg_rating?: number
           categories?: string[] | null
@@ -467,7 +476,7 @@ export type Database = {
           size_system?: string
           stock?: number
           updated_at?: string | null
-          variants?: Json
+          variants?: NonNullable<Json>
           video_data?: string | null
           video_url?: string | null
         }
@@ -491,7 +500,7 @@ export type Database = {
           size_system?: string
           stock?: number
           updated_at?: string | null
-          variants?: Json
+          variants?: NonNullable<Json>
           video_data?: string | null
           video_url?: string | null
         }
@@ -517,6 +526,7 @@ export type Database = {
           seller_id: string | null
           usage_count: number
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string | null
@@ -559,6 +569,7 @@ export type Database = {
           reviewer_name: string
           seller_id: string
         }
+        ComputedFields: never
         Insert: {
           comment?: string | null
           created_at?: string | null
@@ -633,6 +644,7 @@ export type Database = {
           updated_at: string | null
           ward_number: number | null
         }
+        ComputedFields: never
         Insert: {
           business_license_url?: string | null
           business_name: string
