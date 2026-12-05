@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { supabase, Product, Review } from '../../lib/supabase';
+import type { Product, Review } from '../../lib/supabase';
+import { loadPublicReviews, submitPublicReview } from '../../lib/storefront';
 import { useCart } from '../../contexts/CartContext';
 import StarRating from '../StarRating';
 import { ArrowLeft, ShoppingCart, Zap, Shield, Truck, Star, MessageSquare } from 'lucide-react';
@@ -33,8 +34,8 @@ export default function ProductDetail({ product, onBack, onCheckout, onShopClick
 
   useEffect(() => {
     async function load() {
-      const { data } = await supabase.from('reviews').select('*').eq('product_id', product.id).order('created_at', { ascending: false });
-      setReviews(data || []);
+      const data = await loadPublicReviews(product.seller_id);
+      setReviews(data.filter(review => review.product_id === product.id));
     }
     load();
   }, [product.id]);
@@ -51,16 +52,12 @@ export default function ProductDetail({ product, onBack, onCheckout, onShopClick
   async function submitReview() {
     if (!newReview.name.trim() || !newReview.comment.trim()) return;
     setSubmitting(true);
-    const { data } = await supabase.from('reviews').insert({
-      product_id: product.id, seller_id: product.seller_id,
-      reviewer_name: newReview.name, rating: newReview.rating, comment: newReview.comment,
-    }).select().single();
-
-    if (data) {
-      const all = [data, ...reviews];
-      setReviews(all);
-      const avg = all.reduce((s, r) => s + r.rating, 0) / all.length;
-      await supabase.from('products').update({ avg_rating: Math.round(avg * 10) / 10, review_count: all.length }).eq('id', product.id);
+    try {
+      const data = await submitPublicReview(product.id, newReview.name, newReview.rating, newReview.comment);
+      setReviews([data, ...reviews]);
+    } catch { /* Keep the form filled so the shopper can retry. */
+      setSubmitting(false);
+      return;
     }
     setNewReview({ name: '', rating: 5, comment: '' });
     setShowReviewForm(false);

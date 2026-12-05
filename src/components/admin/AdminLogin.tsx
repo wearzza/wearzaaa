@@ -1,16 +1,19 @@
 import { useState } from 'react';
-import { ADMIN_EMAIL, ADMIN_PASSWORD } from '../../lib/auth';
 import { Shield, ArrowLeft } from 'lucide-react';
 import PasswordField from '../PasswordField';
+import { adminLogin } from '../../lib/accountAuth';
 
 export default function AdminLogin({ onLogin, onBack }: { onLogin: () => void; onBack: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  function handleLogin() {
-    if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) onLogin();
-    else setError('Invalid admin credentials');
+  async function handleLogin() {
+    setError(''); setLoading(true);
+    try { await adminLogin(email, password); onLogin(); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Invalid admin credentials'); }
+    finally { setLoading(false); }
   }
 
   return (
@@ -26,8 +29,8 @@ export default function AdminLogin({ onLogin, onBack }: { onLogin: () => void; o
           <div className="space-y-4">
             <div><label className="text-sm font-medium text-gray-700 mb-1.5 block">Email</label><input type="email" value={email} onChange={e => setEmail(e.target.value)} className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-red-400" /></div>
             <div><label className="text-sm font-medium text-gray-700 mb-1.5 block">Password</label><PasswordField value={password} onChange={setPassword} onEnter={handleLogin} className="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:border-red-400" /></div>
-            {error && <p className="text-sm text-red-500">{error}</p>}
-            <button onClick={handleLogin} className="w-full py-3.5 rounded-xl font-bold text-white text-sm" style={{ background: 'linear-gradient(135deg, #1a2340, #2a3360)' }}>Login</button>
+            {error && <p role="alert" className="text-sm text-red-500">{error}</p>}
+            <button onClick={handleLogin} disabled={loading} className="w-full py-3.5 rounded-xl font-bold text-white text-sm disabled:opacity-50" style={{ background: 'linear-gradient(135deg, #1a2340, #2a3360)' }}>{loading ? 'Logging in…' : 'Login'}</button>
           </div>
         </div>
       </div>

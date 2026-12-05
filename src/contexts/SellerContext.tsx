@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 import { Seller } from '../lib/supabase';
+import { logoutSession, readSession } from '../lib/accountAuth';
 
 interface SellerCtx {
   seller: Seller | null;
@@ -11,8 +12,10 @@ const Ctx = createContext<SellerCtx | null>(null);
 
 export function SellerProvider({ children }: { children: ReactNode }) {
   const [seller, setSeller] = useState<Seller | null>(() => {
-    try { return JSON.parse(localStorage.getItem('wearza_seller') || 'null'); }
-    catch { return null; }
+    try {
+      if (readSession()?.kind !== 'seller') { localStorage.removeItem('wearza_seller'); return null; }
+      return JSON.parse(localStorage.getItem('wearza_seller') || 'null');
+    } catch { return null; }
   });
 
   const set = useCallback((s: Seller | null) => {
@@ -24,6 +27,7 @@ export function SellerProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     setSeller(null);
     localStorage.removeItem('wearza_seller');
+    void logoutSession();
   }, []);
 
   return <Ctx.Provider value={{ seller, setSeller: set, logout }}>{children}</Ctx.Provider>;

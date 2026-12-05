@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { supabase, Product, Seller, Review } from '../../lib/supabase';
+import type { Product, Seller, Review } from '../../lib/supabase';
+import { loadPublicProducts, loadPublicReviews, loadPublicSellers } from '../../lib/storefront';
 import { useCategories, searchProducts, shopUrl } from '../../lib/catalog';
 import ProductCard from './ProductCard';
 import StarRating from '../StarRating';
@@ -28,21 +29,15 @@ export default function ShopPage({ handle, seller: initial, onBack, onProductCli
       let s = initial || null;
       if (!s && handle) {
         const h = handle.toLowerCase();
-        let res = await supabase.from('sellers').select('*').eq('shop_slug', h).maybeSingle();
-        if (res.error || !res.data) {
-          const all = await supabase.from('sellers').select('*').eq('status', 'approved');
-          s = (all.data || []).find(x => x.id === h || (!isUuid(h) && x.id.startsWith(h))) || null;
-        } else s = res.data as Seller;
+        const all = await loadPublicSellers();
+        s = all.find(x => x.shop_slug === h || x.id === h || (!isUuid(h) && x.id.startsWith(h))) || null;
       }
       if (!active) return;
       if (!s || s.status !== 'approved') { setNotFound(true); setLoading(false); return; }
       setSeller(s);
-      const [p, r] = await Promise.all([
-        supabase.from('products').select('*, sellers(*)').eq('seller_id', s.id).eq('is_active', true).order('created_at', { ascending: false }),
-        supabase.from('reviews').select('*').eq('seller_id', s.id).order('created_at', { ascending: false }).limit(20),
-      ]);
+      const [p, r] = await Promise.all([loadPublicProducts(s.id), loadPublicReviews(s.id)]);
       if (!active) return;
-      setProducts(p.data || []); setReviews(r.data || []); setLoading(false);
+      setProducts(p); setReviews(r); setLoading(false);
     }
     load();
     return () => { active = false; };

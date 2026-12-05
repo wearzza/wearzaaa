@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase, Product, Order, PromoCode, Review, ProductCategory, Seller } from '../../lib/supabase';
 import { useSeller } from '../../contexts/SellerContext';
-import { hashPassword } from '../../lib/auth';
 import { Store, Package, ShoppingBag, Tag, Star, Settings, LogOut, Plus, Edit, Trash2, Upload, X, Clock, Bell, Wallet } from 'lucide-react';
 import PasswordField from '../PasswordField';
 import SellerAnalytics from './SellerAnalytics';
@@ -399,8 +398,12 @@ function SettingsTab({ seller }: { seller: Seller }) {
 
   async function save() {
     const update: any = { full_name: form.full_name, phone: form.phone, email: form.email, updated_at: new Date().toISOString() };
-    if (form.password) update.password_hash = hashPassword(form.password);
-    await supabase.from('sellers').update(update).eq('id', seller.id);
+    const { error } = await supabase.from('sellers').update(update).eq('id', seller.id);
+    if (error) return;
+    if (form.password) {
+      const { error: passwordError } = await supabase.rpc('wearza_change_seller_password', { _password: form.password });
+      if (passwordError) return;
+    }
     setSaved(true); setTimeout(() => setSaved(false), 2000);
   }
 

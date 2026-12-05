@@ -4,11 +4,22 @@ import type { ProductVariant, ProductType, SizeSystem } from './productVariants'
 
 const envUrl = import.meta.env.VITE_SUPABASE_URL;
 const envKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const url = envUrl && envKey ? envUrl : PUBLIC_SUPABASE_URL;
+const key = envUrl && envKey ? envKey : PUBLIC_SUPABASE_ANON_KEY;
+
+function privateSessionFetch(input: RequestInfo | URL, init?: RequestInit) {
+  const headers = new Headers(input instanceof Request ? input.headers : undefined);
+  if (init?.headers) new Headers(init.headers).forEach((value, name) => headers.set(name, value));
+  try {
+    const session = JSON.parse(localStorage.getItem('wearza_private_session') || 'null');
+    if (session && typeof session.token === 'string' && /^[a-f0-9]{64}$/.test(session.token)) headers.set('x-wearza-session', session.token);
+    else headers.delete('x-wearza-session');
+  } catch { headers.delete('x-wearza-session'); }
+  return fetch(input, { ...init, headers });
+}
+
 // Use env values only as a matching pair so the URL and key always belong to the same backend.
-export const supabase = createClient(
-  envUrl && envKey ? envUrl : PUBLIC_SUPABASE_URL,
-  envUrl && envKey ? envKey : PUBLIC_SUPABASE_ANON_KEY
-);
+export const supabase = createClient(url, key, { global: { fetch: privateSessionFetch } });
 
 export type SellerStatus = 'pending' | 'approved' | 'rejected' | 'banned';
 export type OrderStatus = 'pending' | 'processing' | 'confirmed' | 'shipped' | 'delivered' | 'cancelled';
@@ -48,7 +59,7 @@ export interface Seller {
   business_license_url?: string;
   citizenship_front_url?: string;
   citizenship_back_url?: string;
-  password_hash: string;
+  password_hash?: string;
   status: SellerStatus;
   face_image_url?: string;
   document_url?: string;

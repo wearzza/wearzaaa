@@ -1,7 +1,8 @@
 import { ShoppingCart, Search, Menu, X, User, Clock, Store } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useCart } from '../../contexts/CartContext';
-import { supabase, Product, Seller } from '../../lib/supabase';
+import type { Product, Seller } from '../../lib/supabase';
+import { loadPublicProducts, loadPublicSellers } from '../../lib/storefront';
 import { useCategories, searchProducts, suggestTerms } from '../../lib/catalog';
 
 interface Props {
@@ -30,10 +31,9 @@ export default function Navbar({ onCartOpen, onSearch, searchQuery, onPageChange
   useEffect(() => setDraft(searchQuery), [searchQuery]);
   useEffect(() => {
     if (!focused || pool) return;
-    Promise.all([
-      supabase.from('products').select('*, sellers!inner(*)').eq('is_active', true).eq('sellers.status', 'approved').limit(300),
-      supabase.from('sellers').select('*').eq('status', 'approved').limit(100),
-    ]).then(([p, s]) => { setPool(p.data || []); setShops(s.data || []); });
+    Promise.all([loadPublicProducts(), loadPublicSellers()])
+      .then(([p, s]) => { setPool(p.slice(0, 300)); setShops(s.slice(0, 100)); })
+      .catch(() => { setPool([]); setShops([]); });
   }, [focused, pool]);
   useEffect(() => {
     const h = (e: MouseEvent) => { if (boxRef.current && !boxRef.current.contains(e.target as Node)) setFocused(false); };

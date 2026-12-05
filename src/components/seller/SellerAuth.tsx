@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { supabase, Seller } from '../../lib/supabase';
-import { hashPassword, verifyPassword } from '../../lib/auth';
+import type { Seller } from '../../lib/supabase';
+import { sellerLogin, sellerSignup } from '../../lib/accountAuth';
 import { useSeller } from '../../contexts/SellerContext';
 import { PROVINCES, getDistricts, getMunicipalities } from '../../lib/nepalLocations';
 import { Store, ArrowLeft, Check, Camera, Upload, Shield, FileText, MapPin, Navigation, CreditCard } from 'lucide-react';
@@ -57,14 +57,12 @@ export default function SellerAuth({ onBack, onSuccess }: Props) {
   async function handleLogin() {
     setError('');
     setLoading(true);
-    const { data } = await supabase.from('sellers').select('*').eq('email', loginForm.email).maybeSingle();
-    if (!data) { setError('No account found with this email'); setLoading(false); return; }
-    if (!verifyPassword(loginForm.password, data.password_hash)) { setError('Incorrect password'); setLoading(false); return; }
-    if (data.status === 'banned') { setError('Your account has been banned. Contact admin.'); setLoading(false); return; }
-    if (data.status === 'rejected') { setError('Your seller application was rejected.'); setLoading(false); return; }
-    setSeller(data as Seller);
-    setLoading(false);
-    onSuccess();
+    try {
+      const seller = await sellerLogin(loginForm.email, loginForm.password);
+      setSeller(seller);
+      onSuccess();
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not sign in. Please try again.'); }
+    finally { setLoading(false); }
   }
 
   async function handleSignup() {
@@ -78,30 +76,27 @@ export default function SellerAuth({ onBack, onSuccess }: Props) {
     if (!form.citizenship_front_url || !form.citizenship_back_url) { setError('Citizenship images are required'); setLoading(false); return; }
     if (!form.shop_registration_url || !form.pan_vat_url) { setError('Shop Registration and PAN/VAT certificates are required'); setLoading(false); return; }
 
-    const { data: existing } = await supabase.from('sellers').select('id').eq('email', form.email).maybeSingle();
-    if (existing) { setError('An account with this email already exists'); setLoading(false); return; }
-
     const locationStr = `${form.municipality || form.district}, Ward ${form.ward_number}, ${form.district}, ${form.province}`;
-    const { data, error: ie } = await supabase.from('sellers').insert({
-      full_name: form.full_name, phone: form.phone, email: form.email, business_name: form.business_name,
-      instagram: form.instagram || null, tiktok: form.tiktok || null, shop_logo_url: form.shop_logo_url || null,
-      shop_description: form.shop_description || null, shop_location: locationStr,
-      province: form.province, district: form.district, municipality: form.municipality,
-      ward_number: form.ward_number ? +form.ward_number : null, map_url: form.map_url || null,
-      password_hash: hashPassword(form.password), status: 'pending', face_image_url: form.face_image_url,
-      shop_registration_url: form.shop_registration_url, pan_vat_url: form.pan_vat_url,
-      business_license_url: form.business_license_url || null,
-      citizenship_front_url: form.citizenship_front_url, citizenship_back_url: form.citizenship_back_url,
-      terms_agreed: true, terms_business_agreed: form.terms_business_agreed, terms_legal_agreed: form.terms_legal_agreed,
-      commission_rate: COMMISSION_PERCENT, self_delivery: true, refund_policy_agreed: true,
-      policy_version: POLICY_VERSION, policies_accepted_at: new Date().toISOString(),
-      delivery_provinces: deliveryProvinces,
-    }).select().single();
-
-    if (ie || !data) { setError(ie?.message || 'Failed to create account. Please try again.'); setLoading(false); return; }
-    setSeller(data as Seller);
-    setLoading(false);
-    onSuccess();
+    try {
+      const seller = await sellerSignup({
+        full_name: form.full_name, phone: form.phone, email: form.email, business_name: form.business_name,
+        instagram: form.instagram || null, tiktok: form.tiktok || null, shop_logo_url: form.shop_logo_url || null,
+        shop_description: form.shop_description || null, shop_location: locationStr,
+        province: form.province, district: form.district, municipality: form.municipality,
+        ward_number: form.ward_number ? +form.ward_number : null, map_url: form.map_url || null,
+        status: 'pending', face_image_url: form.face_image_url,
+        shop_registration_url: form.shop_registration_url, pan_vat_url: form.pan_vat_url,
+        business_license_url: form.business_license_url || null,
+        citizenship_front_url: form.citizenship_front_url, citizenship_back_url: form.citizenship_back_url,
+        terms_agreed: true, terms_business_agreed: form.terms_business_agreed, terms_legal_agreed: form.terms_legal_agreed,
+        commission_rate: COMMISSION_PERCENT, self_delivery: true, refund_policy_agreed: true,
+        policy_version: POLICY_VERSION, policies_accepted_at: new Date().toISOString(),
+        delivery_provinces: deliveryProvinces,
+      }, form.password);
+      setSeller(seller as Seller);
+      onSuccess();
+    } catch (err) { setError(err instanceof Error ? err.message : 'Failed to create account. Please try again.'); }
+    finally { setLoading(false); }
   }
 
   async function startCamera() {

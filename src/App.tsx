@@ -7,6 +7,7 @@ import SellerAuth from './components/seller/SellerAuth';
 import SellerDashboard from './components/seller/SellerDashboard';
 import AdminLogin from './components/admin/AdminLogin';
 import AdminPanel from './components/admin/AdminPanel';
+import { logoutSession } from './lib/accountAuth';
 
 type View = 'splash' | 'customer' | 'seller-auth' | 'seller-dashboard' | 'admin-login' | 'admin-panel';
 
@@ -41,7 +42,7 @@ function AppInner() {
       {view === 'seller-dashboard' && !seller && <SellerAuth onBack={() => setView('customer')} onSuccess={() => setView('seller-dashboard')} />}
 
       {view === 'admin-login' && <AdminLogin onLogin={() => setView('admin-panel')} onBack={() => setView('customer')} />}
-      {view === 'admin-panel' && <AdminPanel onLogout={() => setView('customer')} />}
+      {view === 'admin-panel' && <AdminPanel onLogout={() => { void logoutSession(); setView('customer'); }} />}
     </>
   );
 }

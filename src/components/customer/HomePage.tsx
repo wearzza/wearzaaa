@@ -3,6 +3,7 @@ import { supabase, Product, Seller, Banner } from '../../lib/supabase';
 import ProductCard from './ProductCard';
 import SearchResults from './SearchResults';
 import { useCategories, searchProducts } from '../../lib/catalog';
+import { loadPublicProducts, loadPublicSellers } from '../../lib/storefront';
 import { Shield, TrendingUp, Tag, Truck, ChevronRight } from 'lucide-react';
 
 interface Props {
@@ -32,12 +33,12 @@ export default function HomePage({ onProductClick, onCategoryClick, searchQuery,
     async function load() {
       setLoading(true);
       const [p, s, b] = await Promise.all([
-        supabase.from('products').select('*, sellers!inner(*)').eq('is_active', true).eq('sellers.status', 'approved').order('created_at', { ascending: false }).limit(searchQuery ? 300 : 60),
-        supabase.from('sellers').select('*').eq('status', 'approved').limit(12),
+        loadPublicProducts(),
+        loadPublicSellers(),
         supabase.from('banners').select('*').eq('is_active', true).order('sort_order', { ascending: true }).limit(1).maybeSingle(),
       ]);
-      setProducts(p.data || []);
-      setSellers(s.data || []);
+      setProducts(searchQuery ? p : p.slice(0, 60));
+      setSellers(s.slice(0, 12));
       setBanner(b.data as Banner || null);
       setLoading(false);
     }

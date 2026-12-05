@@ -29,3 +29,4 @@
 - Identify cart rows by product plus variant and use the selected option price throughout checkout; listings without variants retain their base price/stock for compatibility.
 - Place each seller's checkout via wearza_place_order so current prices/options are validated and the order plus its item snapshots save atomically; remove successfully placed groups from the cart to avoid duplicate retries.
 - Keep province eligibility in deliveryCoverage helpers and database insert validation; unconfigured shops cannot receive new orders, and existing orders remain unaffected by coverage edits.
+- Keep seller/admin authorization in server-checked hashed sessions sent as `x-wearza-session`; public shoppers use safe catalog/review functions, while direct private-table policies scope records to the owning seller or admin.

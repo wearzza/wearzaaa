@@ -8,6 +8,7 @@ import { useCart } from '../../contexts/CartContext';
 import CancelOrderDialog from '../CancelOrderDialog';
 import Button from '../ui/Button';
 import { orderOptionText } from '../../lib/productVariants';
+import { loadPublicProducts } from '../../lib/storefront';
 
 export default function OrdersPage({ onHome }: { onHome: () => void }) {
   const { addToCart } = useCart();
@@ -52,8 +53,8 @@ export default function OrdersPage({ onHome }: { onHome: () => void }) {
   }
   async function orderAgain(order: Order) {
     const ids = (order.order_items || []).map(i => i.product_id).filter(Boolean) as string[];
-    const { data } = await supabase.from('products').select('*').in('id', ids).eq('is_active', true);
-    if (!data?.length) { setNotice('These products are no longer available.'); return; }
+    const data = (await loadPublicProducts()).filter(product => ids.includes(product.id));
+    if (!data.length) { setNotice('These products are no longer available.'); return; }
     let added = 0, unavailable = 0;
     order.order_items?.forEach(i => {
       const p = data.find(d => d.id === i.product_id) as Product | undefined;

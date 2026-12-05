@@ -9,6 +9,7 @@ import { cartKey, itemPrice, selectionFor, sizeLabel, deliveryLabel } from '../.
 import { coverageLabel, deliversTo } from '../../lib/deliveryCoverage';
 import { POLICY_VERSION } from '../../lib/sellerPolicies';
 import type { Seller } from '../../lib/supabase';
+import { checkPublicPromo, loadPublicSellers } from '../../lib/storefront';
 
 interface Props {
   onBack: () => void;
@@ -34,12 +35,12 @@ export default function Checkout({ onBack, onSuccess }: Props) {
     let active = true;
     setCoverageLoaded(false);
     if (!sellerIds) return;
-    supabase.from('sellers').select('id,business_name,delivery_provinces,policy_version').in('id', sellerIds.split(',')).then(({ data, error }) => {
+    loadPublicSellers().then(data => {
       if (!active) return;
-      setShops(data || []);
-      setCoverageLoaded(!error && data?.length === sellerIds.split(',').length);
-      if (error) setOrderError('Could not check delivery coverage. Please reopen checkout to try again.');
-    });
+      const shops = data.filter(shop => sellerIds.split(',').includes(shop.id));
+      setShops(shops);
+      setCoverageLoaded(shops.length === sellerIds.split(',').length);
+    }).catch(() => { if (active) setOrderError('Could not check delivery coverage. Please reopen checkout to try again.'); });
     return () => { active = false; };
   }, [sellerIds]);
   const supportedProvinces = coverageLoaded ? PROVINCES.filter(p => shops.every(s => s.policy_version === POLICY_VERSION && deliversTo(s.delivery_provinces, p))) : [];
@@ -52,7 +53,7 @@ export default function Checkout({ onBack, onSuccess }: Props) {
   async function applyPromo() {
     setPromoError('');
     if (!form.promoCode.trim()) return;
-    const { data } = await supabase.from('promo_codes').select('*').eq('code', form.promoCode.toUpperCase()).eq('is_active', true).maybeSingle();
+    const data = await checkPublicPromo(form.promoCode.toUpperCase());
     if (!data) { setPromoError('Invalid or expired promo code'); setPromoDiscount(0); setPromoApplied(false); return; }
     if (data.expires_at && new Date(data.expires_at) < new Date()) { setPromoError('This promo code has expired'); return; }
     setPromoDiscount(Math.round((totalPrice * data.discount_percent) / 100));

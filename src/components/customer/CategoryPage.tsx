@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { supabase, Product } from '../../lib/supabase';
+import type { Product } from '../../lib/supabase';
+import { loadPublicProducts } from '../../lib/storefront';
 import ProductCard from './ProductCard';
 import { useCategories, searchProducts } from '../../lib/catalog';
 import { SlidersHorizontal, X } from 'lucide-react';
@@ -22,15 +23,11 @@ export default function CategoryPage({ category, searchQuery, onProductClick }: 
   useEffect(() => {
     async function load() {
       setLoading(true);
-      const { data } = await supabase
-        .from('products').select('*, sellers!inner(*)')
-        .eq('is_active', true)
-         .eq('sellers.status', 'approved')
-        .order('created_at', { ascending: false });
+      const data = await loadPublicProducts();
       const cat = category as string;
-      const matched = (data || []).filter(p => {
+      const matched = data.filter(p => {
         const cats = (p.categories && p.categories.length > 0) ? p.categories : [p.category];
-        return cats.includes(cat);
+        return cats.some(c => c === cat);
       });
       setProducts(matched);
       setLoading(false);

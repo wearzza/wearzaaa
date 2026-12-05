@@ -85,6 +85,48 @@
       "when": 1796142511193,
       "tag": "0011_seller_province_delivery_commitment",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796482063129,
+      "tag": "0012_add_private_store_sessions_and_safe_public_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796482089003,
+      "tag": "0013_restrict_selected_store_table_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796482234554,
+      "tag": "0014_secure_public_review_submission",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796482466740,
+      "tag": "0015_enforce_signup_requirements_at_protected_entry",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796482560804,
+      "tag": "0016_preserve_validated_guest_order_functions",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796482597144,
+      "tag": "0017_preserve_private_guest_order_tracking",
+      "breakpoints": true
     }
   ]
 }

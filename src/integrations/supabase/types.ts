@@ -644,8 +644,12 @@ export type Database = {
           tiktok: string | null
           updated_at: string | null
           ward_number: number | null
+          wearza_private_seller_json: Json | null
+          wearza_public_seller_json: Json | null
         }
-        ComputedFields: never
+        ComputedFields:
+          | "wearza_private_seller_json"
+          | "wearza_public_seller_json"
         Insert: {
           business_license_url?: string | null
           business_name: string
@@ -726,11 +730,80 @@ export type Database = {
         }
         Relationships: []
       }
+      wearza_admin_sessions: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          token_hash?: string
+        }
+        Relationships: []
+      }
+      wearza_seller_sessions: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          seller_id: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at: string
+          id?: string
+          seller_id: string
+          token_hash: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          seller_id?: string
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wearza_seller_sessions_seller_id_fkey"
+            columns: ["seller_id"]
+            isOneToOne: false
+            referencedRelation: "sellers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      wearza_add_review: {
+        Args: {
+          _comment: string
+          _product_id: string
+          _rating: number
+          _reviewer_name: string
+        }
+        Returns: Json
+      }
+      wearza_admin_login: {
+        Args: { _email: string; _password: string }
+        Returns: Json
+      }
+      wearza_can_sell: { Args: Record<PropertyKey, never>; Returns: boolean }
       wearza_cancel_customer_order: {
         Args: {
           _details?: string
@@ -740,10 +813,20 @@ export type Database = {
         }
         Returns: Json
       }
+      wearza_change_seller_password: {
+        Args: { _password: string }
+        Returns: boolean
+      }
+      wearza_check_promo: { Args: { _code: string }; Returns: Json }
+      wearza_commission_qr: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       wearza_find_order: {
         Args: { _order_number: string; _phone: string }
         Returns: Json
       }
+      wearza_logout: { Args: Record<PropertyKey, never>; Returns: boolean }
       wearza_make_slug: {
         Args: { _id: string; _name: string }
         Returns: string
@@ -756,6 +839,47 @@ export type Database = {
           _seller_id: string
           _token_hash: string
         }
+        Returns: Json
+      }
+      wearza_private_seller_json: {
+        Args: {
+          s: Omit<
+            Database["public"]["Tables"]["sellers"]["Row"],
+            Database["public"]["Tables"]["sellers"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      wearza_public_products: { Args: { _seller_id?: string }; Returns: Json }
+      wearza_public_reviews: { Args: { _seller_id: string }; Returns: Json }
+      wearza_public_seller_json: {
+        Args: {
+          s: Omit<
+            Database["public"]["Tables"]["sellers"]["Row"],
+            Database["public"]["Tables"]["sellers"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      wearza_public_sellers: { Args: Record<PropertyKey, never>; Returns: Json }
+      wearza_request_token: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      wearza_seller_login: {
+        Args: { _email: string; _password: string }
+        Returns: Json
+      }
+      wearza_session_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      wearza_session_seller: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      wearza_signup_seller: {
+        Args: { _password: string; _profile: Json }
         Returns: Json
       }
       wearza_tracked_order: {

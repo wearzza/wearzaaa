@@ -4,8 +4,8 @@ export interface CommissionPayment { id: string; seller_id: string; amount: numb
 export const QR_KEY = 'commission_qr';
 
 export async function loadQr() {
-  const { data } = await supabase.from('app_settings').select('value').eq('key', QR_KEY).maybeSingle();
-  return (data?.value as string) || '';
+  const { data } = await supabase.rpc('wearza_commission_qr');
+  return (data as string) || '';
 }
 export async function saveQr(value: string) {
   return supabase.from('app_settings').upsert({ key: QR_KEY, value, updated_at: new Date().toISOString() });
