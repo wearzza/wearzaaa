@@ -3,7 +3,7 @@ import { Plus, Trash2, Upload } from 'lucide-react';
 import { supabase, type Product, type Seller, type ProductCategory } from '../../lib/supabase';
 import { useCategories, refreshCategories, slugify } from '../../lib/catalog';
 import { listingActiveOnSave } from '../../lib/productListing';
-import { SIZE_SYSTEMS, sizeLabel, validateVariants, variantSummary, type ProductType, type ProductVariant, type SizeSystem } from '../../lib/productVariants';
+import { hasCustomVariantPricing, SIZE_SYSTEMS, sizeLabel, uniformVariantPrices, validateVariants, variantSummary, type ProductType, type ProductVariant, type SizeSystem } from '../../lib/productVariants';
 import Button from '../ui/Button';
 import Dialog from '../ui/Dialog';
 
@@ -20,6 +20,7 @@ export default function ProductEditor({ seller, product, onClose, onSaved }: { s
   const [cutPrice, setCutPrice] = useState(String(product?.cut_price || ''));
   const [stock, setStock] = useState(String(product?.stock ?? 1));
   const [variants, setVariants] = useState<ProductVariant[]>(product?.variants || []);
+  const [customPricing, setCustomPricing] = useState(() => hasCustomVariantPricing(product?.variants || []));
   const [sizes, setSizes] = useState<string[]>([...new Set(product?.variants?.map(v => v.size) || [])]);
   const [colors, setColors] = useState([...new Set(product?.variants?.map(v => v.color) || [])].join(', '));
   const [customSize, setCustomSize] = useState('');
@@ -50,10 +51,23 @@ export default function ProductEditor({ seller, product, onClose, onSaved }: { s
     setVariants(sizes.flatMap(size => colorList.map(color => {
       const old = variants.find(v => v.size === size && v.color.toLowerCase() === color.toLowerCase());
       const measurements = variants.find(v => v.size === size);
-      return old || { id: crypto.randomUUID(), size, color, price: Number(price), stock: Number(stock), width: measurements?.width, length: measurements?.length };
+      const option = old || { id: crypto.randomUUID(), size, color, price: Number(price), stock: Number(stock), width: measurements?.width, length: measurements?.length };
+      return customPricing ? option : { ...option, price: Number(price) };
     })));
   }
   function patchVariant(id: string, patch: Partial<ProductVariant>) { setVariants(prev => prev.map(v => v.id === id ? { ...v, ...patch } : v)); }
+  function updateDefaultPrice(value: string) {
+    setPrice(value);
+    if (!customPricing && Number(value) > 0) setVariants(prev => uniformVariantPrices(prev, Number(value)));
+  }
+  function changePricingMode(enabled: boolean) {
+    setError('');
+    if (enabled) { setCustomPricing(true); return; }
+    const defaultPrice = Number(price);
+    if (!(defaultPrice > 0)) { setError('Enter a positive default price before using one price for all options.'); return; }
+    setCustomPricing(false);
+    setVariants(prev => uniformVariantPrices(prev, defaultPrice));
+  }
   function measurement(size: string, key: 'width' | 'length', value: string) {
     setVariants(prev => prev.map(v => v.size === size ? { ...v, [key]: value === '' ? null : Number(value) } : v));
   }
@@ -105,16 +119,17 @@ export default function ProductEditor({ seller, product, onClose, onSaved }: { s
         <fieldset><legend className="text-sm mb-2">Categories</legend><div className="flex flex-wrap gap-3">{[...cats, ...categories.filter(c => !cats.some(x => x.slug === c)).map(c => ({ slug: c, label: c.replace(/_/g, ' ') }))].map(c => <label key={c.slug} className="flex items-center gap-2 text-xs"><input type="checkbox" checked={categories.includes(c.slug)} onChange={e => setCategories(prev => e.target.checked ? [...prev, c.slug] : prev.filter(x => x !== c.slug))} className="accent-primary" />{c.label}</label>)}</div></fieldset>
         <div className="flex gap-2"><input aria-label="New category" placeholder="New category" maxLength={40} value={newCat} onChange={e => setNewCat(e.target.value)} className={field} /><Button variant="outline" disabled={!newCat.trim()} onClick={addCategory}><Plus size={14} />Add</Button></div>
       </section>
-      <section className="border-t border-border pt-4 space-y-3"><h3 className="font-bold text-sm">Pricing & inventory</h3><div className="grid grid-cols-2 gap-3"><label className="block text-xs space-y-1"><span>{variants.length ? 'Default option price (Rs.)' : 'Selling price (Rs.)'}</span><input aria-label="Selling price" type="number" step="0.01" min="0.01" required value={price} onChange={e => setPrice(e.target.value)} className={field} /></label><label className="block text-xs space-y-1"><span>Original price (optional)</span><input aria-label="Original price" type="number" step="0.01" min="0" value={cutPrice} onChange={e => setCutPrice(e.target.value)} className={field} /></label></div><label className="block text-xs space-y-1"><span>{variants.length ? 'Default stock per option' : 'Stock / default stock per option'}</span><input aria-label="Stock" type="number" min="0" step="1" required value={stock} onChange={e => setStock(e.target.value)} className={field} /></label></section>
+      <section className="border-t border-border pt-4 space-y-3"><h3 className="font-bold text-sm">Pricing & inventory</h3><div className="grid grid-cols-2 gap-3"><label className="block text-xs space-y-1"><span>{variants.length ? customPricing ? 'Default option price (Rs.)' : 'Price for all options (Rs.)' : 'Selling price (Rs.)'}</span><input aria-label="Selling price" type="number" step="0.01" min="0.01" required value={price} onChange={e => updateDefaultPrice(e.target.value)} className={field} /></label><label className="block text-xs space-y-1"><span>Original price (optional)</span><input aria-label="Original price" type="number" step="0.01" min="0" value={cutPrice} onChange={e => setCutPrice(e.target.value)} className={field} /></label></div><label className="block text-xs space-y-1"><span>{variants.length ? 'Default stock per option' : 'Stock / default stock per option'}</span><input aria-label="Stock" type="number" min="0" step="1" required value={stock} onChange={e => setStock(e.target.value)} className={field} /></label></section>
       <section className="border-t border-border pt-4 space-y-3"><h3 className="font-bold text-sm">Sizes & colors</h3>
         <label className="block text-xs space-y-1"><span>Size unit</span><select aria-label="Size unit" value={system} onChange={e => changeSystem(e.target.value as SizeSystem)} className={field}>{SIZE_SYSTEMS[type].map(s => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label>
         <fieldset><legend className="text-xs mb-2">Available sizes</legend><div className="flex flex-wrap gap-2">{allSizes.map(s => <Button key={s} variant={sizes.includes(s) ? 'primary' : 'outline'} aria-pressed={sizes.includes(s)} onClick={() => setSizes(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s])} className="min-w-10 h-9 text-xs">{s}</Button>)}</div></fieldset>
         <div className="flex gap-2"><input aria-label="Custom size" placeholder="Custom size, e.g. 42.5" value={customSize} maxLength={30} onChange={e => setCustomSize(e.target.value)} className={field} /><Button variant="outline" disabled={!customSize.trim()} onClick={() => { setSizes(prev => [...new Set([...prev, customSize.trim()])]); setCustomSize(''); }} aria-label="Add custom size"><Plus size={16} /></Button></div>
         <label className="block text-xs space-y-1"><span>Colors (comma separated)</span><input aria-label="Colors" value={colors} onChange={e => setColors(e.target.value)} placeholder="Black, White, Red" maxLength={500} className={field} /></label>
+        <label className="flex items-start gap-3 rounded-md border border-border bg-muted/40 p-3 text-sm cursor-pointer"><input type="checkbox" checked={customPricing} onChange={e => changePricingMode(e.target.checked)} className="accent-primary w-4 h-4 mt-0.5 shrink-0" /><span><strong className="block">Different prices by size or color</strong><span className="block text-xs text-muted-foreground mt-1">Optional. Leave off to use the default price for every option.</span></span></label>
         <Button variant="outline" onClick={generate} className="w-full"><Plus size={14} />{variants.length ? 'Update size & color options' : 'Create size & color options'}</Button>
         {variants.length > 0 && <>
           <div className="flex items-center justify-between gap-2 text-xs"><strong>{variants.length} options · {summary.stock} total stock</strong><Button variant="ghost" onClick={() => { if (window.confirm('Remove all size and color options?')) setVariants([]); }} className="text-destructive text-xs">Clear options</Button></div>
-          <div className="space-y-2">{variants.map(v => <div key={v.id} className="border-b border-border pb-3"><div className="flex items-center justify-between gap-2 mb-2"><p className="text-sm font-semibold break-words">{sizeLabel(v.size, system)} · {v.color}</p><Button variant="ghost" aria-label={`Remove ${v.size} ${v.color}`} onClick={() => setVariants(prev => prev.filter(x => x.id !== v.id))} className="h-8 w-8 p-0 shrink-0 text-destructive"><Trash2 size={14} /></Button></div><div className="grid grid-cols-2 gap-3"><label className="text-xs space-y-1"><span>Price (Rs.)</span><input aria-label={`Price ${v.size} ${v.color}`} type="number" step="0.01" min="0.01" required value={Number.isNaN(v.price) ? '' : v.price || ''} onChange={e => patchVariant(v.id, { price: Number(e.target.value) })} className={field} /></label><label className="text-xs space-y-1"><span>Stock</span><input aria-label={`Stock ${v.size} ${v.color}`} type="number" min="0" step="1" required value={Number.isNaN(v.stock) ? '' : v.stock} onChange={e => patchVariant(v.id, { stock: e.target.value === '' ? NaN : Number(e.target.value) })} className={field} /></label></div></div>)}</div>
+          <div className="space-y-2">{variants.map(v => <div key={v.id} className="border-b border-border pb-3"><div className="flex items-center justify-between gap-2 mb-2"><p className="text-sm font-semibold break-words">{sizeLabel(v.size, system)} · {v.color}</p><Button variant="ghost" aria-label={`Remove ${v.size} ${v.color}`} onClick={() => setVariants(prev => prev.filter(x => x.id !== v.id))} className="h-8 w-8 p-0 shrink-0 text-destructive"><Trash2 size={14} /></Button></div><div className={customPricing ? 'grid grid-cols-2 gap-3' : ''}>{customPricing && <label className="text-xs space-y-1"><span>Price (Rs.)</span><input aria-label={`Price ${v.size} ${v.color}`} type="number" step="0.01" min="0.01" required value={Number.isNaN(v.price) ? '' : v.price || ''} onChange={e => patchVariant(v.id, { price: Number(e.target.value) })} className={field} /></label>}<label className="text-xs space-y-1"><span>Stock</span><input aria-label={`Stock ${v.size} ${v.color}`} type="number" min="0" step="1" required value={Number.isNaN(v.stock) ? '' : v.stock} onChange={e => patchVariant(v.id, { stock: e.target.value === '' ? NaN : Number(e.target.value) })} className={field} /></label></div></div>)}</div>
           <h4 className="font-semibold text-sm pt-2">Size measurements (optional)</h4>
           <label className="block text-xs space-y-1"><span>Measurement unit</span><select aria-label="Measurement unit" value={unit} onChange={e => setUnit(e.target.value as 'cm' | 'in')} className={field}><option value="cm">Centimeters (cm)</option><option value="in">Inches (in)</option></select></label>
           {[...new Set(variants.map(v => v.size))].map(size => { const v = variants.find(x => x.size === size); return <fieldset key={size}><legend className="font-semibold text-xs mb-2">{sizeLabel(size, system)}</legend><div className="grid grid-cols-2 gap-3"><label className="text-xs space-y-1"><span>Width ({unit})</span><input aria-label={`Width ${size}`} type="number" step="0.01" min="0.01" value={v?.width ?? ''} onChange={e => measurement(size, 'width', e.target.value)} className={field} /></label><label className="text-xs space-y-1"><span>Length ({unit})</span><input aria-label={`Length ${size}`} type="number" step="0.01" min="0.01" value={v?.length ?? ''} onChange={e => measurement(size, 'length', e.target.value)} className={field} /></label></div></fieldset>; })}

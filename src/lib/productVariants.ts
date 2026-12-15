@@ -46,6 +46,12 @@ export function validateVariants(variants: ProductVariant[], type: ProductType, 
 export function variantSummary(variants: ProductVariant[], basePrice: number, baseStock: number) {
   return { price: variants.length ? Math.min(...variants.map(v => v.price)) : basePrice, stock: variants.length ? variants.reduce((s, v) => s + v.stock, 0) : baseStock };
 }
+export function hasCustomVariantPricing(variants: ProductVariant[]) {
+  return new Set(variants.map(v => v.price)).size > 1;
+}
+export function uniformVariantPrices(variants: ProductVariant[], defaultPrice: number) {
+  return variants.map(v => ({ ...v, price: defaultPrice }));
+}
 export function selectionFor(product: Product, variantId?: string) { return product.variants?.find(v => v.id === variantId); }
 export function itemPrice(item: { product: Product; variantId?: string }) { return selectionFor(item.product, item.variantId)?.price ?? item.product.real_price; }
 export function itemStock(item: { product: Product; variantId?: string }) { return selectionFor(item.product, item.variantId)?.stock ?? item.product.stock; }

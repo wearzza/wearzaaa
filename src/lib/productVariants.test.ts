@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { cartKey, deliveryLabel, itemPrice, sizeLabel, validateVariants, variantSummary, type ProductVariant } from './productVariants';
+import { cartKey, deliveryLabel, hasCustomVariantPricing, itemPrice, sizeLabel, uniformVariantPrices, validateVariants, variantSummary, type ProductVariant } from './productVariants';
 import type { Product } from './supabase';
 
 const options: ProductVariant[] = [
@@ -28,6 +28,15 @@ describe('Seller listing options', () => {
     expect(itemPrice({ product, variantId: 'large-black' })).toBe(650);
     expect(itemPrice({ product, variantId: 'large-red' })).toBe(700);
     expect(variantSummary(options, 999, 999)).toEqual({ price: 500, stock: 5 });
+    expect(hasCustomVariantPricing(options)).toBe(true);
+  });
+  test('different size and color prices are optional and one default price can apply to every option', () => {
+    const uniform = uniformVariantPrices(options, 800);
+    expect(validateVariants(uniform, 'clothing', 'letter')).toBe('');
+    expect(hasCustomVariantPricing(uniform)).toBe(false);
+    expect(itemPrice({ product: { ...product, variants: uniform }, variantId: 'small-black' })).toBe(800);
+    expect(itemPrice({ product: { ...product, variants: uniform }, variantId: 'large-red' })).toBe(800);
+    expect(variantSummary(uniform, 999, 999)).toEqual({ price: 800, stock: 5 });
   });
   test('cart identity distinguishes both size and color of the same listing', () => {
     expect(cartKey({ product, variantId: 'large-black' })).not.toBe(cartKey({ product, variantId: 'large-red' }));
