@@ -52,6 +52,14 @@ export function hasCustomVariantPricing(variants: ProductVariant[]) {
 export function uniformVariantPrices(variants: ProductVariant[], defaultPrice: number) {
   return variants.map(v => ({ ...v, price: defaultPrice }));
 }
+export function buildVariantOptions(existing: ProductVariant[], sizes: string[], colors: string[], price: number, stock: number, customPricing: boolean) {
+  return sizes.flatMap(size => colors.map(color => {
+    const old = existing.find(v => v.size.toLowerCase() === size.toLowerCase() && v.color.toLowerCase() === color.toLowerCase());
+    const measurements = existing.find(v => v.size.toLowerCase() === size.toLowerCase());
+    const option = old || { id: crypto.randomUUID(), size, color, price, stock, width: measurements?.width, length: measurements?.length };
+    return customPricing ? option : { ...option, price };
+  }));
+}
 export function selectionFor(product: Product, variantId?: string) { return product.variants?.find(v => v.id === variantId); }
 export function itemPrice(item: { product: Product; variantId?: string }) { return selectionFor(item.product, item.variantId)?.price ?? item.product.real_price; }
 export function itemStock(item: { product: Product; variantId?: string }) { return selectionFor(item.product, item.variantId)?.stock ?? item.product.stock; }

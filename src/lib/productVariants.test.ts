@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { cartKey, deliveryLabel, hasCustomVariantPricing, itemPrice, sizeLabel, uniformVariantPrices, validateVariants, variantSummary, type ProductVariant } from './productVariants';
+import { buildVariantOptions, cartKey, deliveryLabel, hasCustomVariantPricing, itemPrice, itemStock, sizeLabel, uniformVariantPrices, validateVariants, variantSummary, type ProductVariant } from './productVariants';
 import type { Product } from './supabase';
 
 const options: ProductVariant[] = [
@@ -41,6 +41,24 @@ describe('Seller listing options', () => {
   test('cart identity distinguishes both size and color of the same listing', () => {
     expect(cartKey({ product, variantId: 'large-black' })).not.toBe(cartKey({ product, variantId: 'large-red' }));
     expect(cartKey({ product, variantId: 'small-black' })).not.toBe(cartKey({ product, variantId: 'large-black' }));
+  });
+  test('stock belongs to the selected size and color, including sold-out options', () => {
+    expect(itemStock({ product, variantId: 'small-black' })).toBe(3);
+    expect(itemStock({ product, variantId: 'large-black' })).toBe(2);
+    expect(itemStock({ product, variantId: 'large-red' })).toBe(0);
+  });
+  test('updating combinations preserves existing prices, stock and stable IDs', () => {
+    const updated = buildVariantOptions(options, ['S', 'L'], ['Black', 'Red'], 800, 4, true);
+    expect(updated.find(v => v.id === 'large-red')).toEqual(options[2]);
+    expect(updated.find(v => v.id === 'large-black')).toEqual(options[1]);
+    expect(updated.find(v => v.size === 'S' && v.color === 'Red')).toMatchObject({ price: 800, stock: 4 });
+    expect(variantSummary(updated, 0, 0)).toEqual({ price: 500, stock: 9 });
+  });
+  test('adding just one combination does not create unwanted size and color pairs', () => {
+    const added = buildVariantOptions(options, ['XL'], ['Blue'], 900, 6, true);
+    expect(added).toHaveLength(1);
+    expect(added[0]).toMatchObject({ size: 'XL', color: 'Blue', price: 900, stock: 6 });
+    expect(validateVariants([...options, ...added], 'clothing', 'letter')).toBe('');
   });
   test('free delivery supports one, some or all items without declaring paid items free', () => {
     expect(deliveryLabel([{ free_delivery: true }])).toBe('Free delivery');
