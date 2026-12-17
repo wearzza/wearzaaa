@@ -3,6 +3,15 @@ import type { Product, OrderItem } from './supabase';
 export type ProductType = 'clothing' | 'shoes' | 'other';
 export type SizeSystem = 'letter' | 'international' | 'waist_in' | 'age' | 'one_size' | 'EU' | 'UK' | 'US' | 'cm' | 'custom';
 export interface ProductVariant { id: string; size: string; color: string; price: number; stock: number; width?: number | null; length?: number | null }
+export const LOW_STOCK_THRESHOLD = 5;
+export type StockAlert = {
+  productId: string;
+  productName: string;
+  variantId: string | null;
+  optionLabel: string;
+  stock: number;
+  status: 'low_stock' | 'sold_out';
+};
 export const SIZE_SYSTEMS: Record<ProductType, { value: SizeSystem; label: string; sizes: string[] }[]> = {
   clothing: [
     { value: 'letter', label: 'Letter sizes (XS–3XL)', sizes: ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'] },
@@ -25,6 +34,22 @@ export function sizeLabel(size: string, system?: string) {
   if (system === 'age') return `${size} years`;
   if (system === 'cm') return `${size} cm`;
   return size;
+}
+export function stockAlerts(products: Pick<Product, 'id' | 'name' | 'stock' | 'is_active' | 'variants' | 'size_system'>[], threshold = LOW_STOCK_THRESHOLD): StockAlert[] {
+  return products.filter(p => p.is_active).flatMap(p => {
+    const options = p.variants || [];
+    if (!options.length) {
+      return p.stock <= threshold ? [{ productId: p.id, productName: p.name, variantId: null, optionLabel: 'Whole listing', stock: p.stock, status: p.stock === 0 ? 'sold_out' as const : 'low_stock' as const }] : [];
+    }
+    return options.filter(v => v.stock <= threshold).map(v => ({
+      productId: p.id,
+      productName: p.name,
+      variantId: v.id,
+      optionLabel: `${sizeLabel(v.size, p.size_system)} · ${v.color}`,
+      stock: v.stock,
+      status: v.stock === 0 ? 'sold_out' as const : 'low_stock' as const,
+    }));
+  }).sort((a, b) => a.status === b.status ? a.stock - b.stock || a.productName.localeCompare(b.productName) : a.status === 'low_stock' ? -1 : 1);
 }
 export function validateVariants(variants: ProductVariant[], type: ProductType, system: SizeSystem) {
   if (!SIZE_SYSTEMS[type].some(s => s.value === system)) return 'Choose a size unit suitable for this product.';

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Edit, Package, Plus, Search, Trash2, Truck } from 'lucide-react';
+import { AlertTriangle, Edit, Package, Plus, Search, Trash2, Truck } from 'lucide-react';
 import { supabase, type Product, type Seller } from '../../lib/supabase';
 import { fetchAllRows } from '../../lib/data';
 import ProductEditor from './ProductEditor';
 import Button from '../ui/Button';
+import { LOW_STOCK_THRESHOLD, stockAlerts } from '../../lib/productVariants';
 
 export default function ProductsTab({ seller }: { seller: Seller }) {
   const [products, setProducts] = useState<Product[]>([]);
@@ -15,6 +16,7 @@ export default function ProductsTab({ seller }: { seller: Seller }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
+  const [showAllAlerts, setShowAllAlerts] = useState(false);
   async function load() {
     setLoading(true); setError('');
     try { const rows = await fetchAllRows<Product>('products', '*', seller.id); setProducts(rows.sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))); }
@@ -40,8 +42,28 @@ export default function ProductsTab({ seller }: { seller: Seller }) {
     if (e || !data) setError('The listing was not removed. Please try again.'); else { setNotice('Listing removed from sale.'); load(); }
   }
   const filtered = products.filter(p => `${p.name} ${p.category} ${p.variants?.map(v => `${v.size} ${v.color}`).join(' ') || ''}`.toLowerCase().includes(search.trim().toLowerCase()));
+  const alerts = stockAlerts(products);
+  const lowStockCount = alerts.filter(a => a.status === 'low_stock').length;
+  const soldOutCount = alerts.filter(a => a.status === 'sold_out').length;
+  function restock(productId: string) {
+    const product = products.find(p => p.id === productId);
+    if (product) { setEditing(product); setOpen(true); }
+  }
   return <section className="text-foreground">
     <header className="flex justify-between items-center gap-3 mb-5"><div><h1 className="text-2xl font-black">Products</h1><p className="text-xs text-muted-foreground mt-1">{products.length} listings · {products.filter(p => p.free_delivery).length} with free delivery</p></div><Button onClick={() => { setEditing(null); setOpen(true); }}><Plus size={16} />Add product</Button></header>
+    {!loading && alerts.length > 0 && <section aria-labelledby="restock-alerts-title" className="mb-5 rounded-lg border border-chart-amber/40 bg-chart-amber/10 p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex gap-3"><AlertTriangle className="mt-0.5 shrink-0 text-chart-amber" size={20} /><div><h2 id="restock-alerts-title" className="font-bold text-sm">Restock alerts</h2><p className="mt-1 text-xs text-muted-foreground">{lowStockCount} low stock · {soldOutCount} sold out · Alert at {LOW_STOCK_THRESHOLD} units or fewer</p></div></div>
+        {alerts.length > 6 && <Button variant="ghost" className="h-8 text-xs" onClick={() => setShowAllAlerts(v => !v)}>{showAllAlerts ? 'Show fewer' : `View all ${alerts.length}`}</Button>}
+      </div>
+      <ul className="mt-3 grid gap-2 lg:grid-cols-2">
+        {(showAllAlerts ? alerts : alerts.slice(0, 6)).map(alert => <li key={`${alert.productId}-${alert.variantId || 'base'}`} className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-card p-3">
+          <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{alert.productName}</p><p className="mt-0.5 break-words text-xs text-muted-foreground">{alert.optionLabel}</p></div>
+          <span className={`shrink-0 text-xs font-bold ${alert.status === 'sold_out' ? 'text-destructive' : 'text-chart-amber'}`}>{alert.status === 'sold_out' ? 'Sold out' : `${alert.stock} left`}</span>
+          <Button variant="outline" className="h-8 px-3 text-xs" aria-label={`Restock ${alert.productName} ${alert.optionLabel}`} onClick={() => restock(alert.productId)}>Restock</Button>
+        </li>)}
+      </ul>
+    </section>}
     <div className="relative mb-4"><Search className="absolute left-3 top-3 text-muted-foreground" size={16} /><input aria-label="Search your products" placeholder="Search products, sizes or colors" value={search} onChange={e => setSearch(e.target.value)} className="w-full bg-card border border-border rounded-md pl-9 pr-3 py-2 text-sm" /></div>
     <div className="border-y border-border py-3 mb-5 flex flex-wrap items-center gap-2">
       <label className="text-xs flex items-center gap-2 mr-2"><input aria-label="Select visible products" type="checkbox" checked={filtered.length > 0 && filtered.every(p => selected.includes(p.id))} onChange={e => setSelected(e.target.checked ? [...new Set([...selected, ...filtered.map(p => p.id)])] : selected.filter(id => !filtered.some(p => p.id === id)))} className="accent-primary" />{selected.length ? `${selected.length} selected` : 'Select products'}</label>

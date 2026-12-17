@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { buildVariantOptions, cartKey, deliveryLabel, hasCustomVariantPricing, itemPrice, itemStock, sizeLabel, uniformVariantPrices, validateVariants, variantSummary, type ProductVariant } from './productVariants';
+import { buildVariantOptions, cartKey, deliveryLabel, hasCustomVariantPricing, itemPrice, itemStock, sizeLabel, stockAlerts, uniformVariantPrices, validateVariants, variantSummary, type ProductVariant } from './productVariants';
 import type { Product } from './supabase';
 
 const options: ProductVariant[] = [
@@ -7,7 +7,7 @@ const options: ProductVariant[] = [
   { id: 'large-black', size: 'L', color: 'Black', price: 650, stock: 2, width: 52, length: 70 },
   { id: 'large-red', size: 'L', color: 'Red', price: 700, stock: 0 },
 ];
-const product = { id: 'shirt', real_price: 500, stock: 5, variants: options } as Product;
+const product = { id: 'shirt', name: 'Test shirt', is_active: true, real_price: 500, stock: 5, variants: options } as Product;
 describe('Seller listing options', () => {
   test('clothes and shoes use different size units', () => {
     expect(validateVariants(options, 'clothing', 'letter')).toBe('');
@@ -70,5 +70,19 @@ describe('Seller listing options', () => {
     expect(validateVariants([options[0], { ...options[0], id: 'another' }], 'clothing', 'letter')).not.toBe('');
     expect(validateVariants([{ ...options[0], price: 0 }], 'clothing', 'letter')).not.toBe('');
     expect(validateVariants([{ ...options[0], stock: 1.5 }], 'clothing', 'letter')).not.toBe('');
+  });
+  test('low-stock alerts identify the exact size and color before it sells out', () => {
+    const alerts = stockAlerts([product]);
+    expect(alerts).toHaveLength(3);
+    expect(alerts.find(a => a.variantId === 'small-black')).toMatchObject({ productName: product.name, optionLabel: 'S · Black', stock: 3, status: 'low_stock' });
+    expect(alerts.find(a => a.variantId === 'large-black')).toMatchObject({ optionLabel: 'L · Black', stock: 2, status: 'low_stock' });
+    expect(alerts.find(a => a.variantId === 'large-red')).toMatchObject({ optionLabel: 'L · Red', stock: 0, status: 'sold_out' });
+    expect(stockAlerts([{ ...product, variants: [{ ...options[0], stock: 6 }] }])).toEqual([]);
+  });
+  test('hidden listings do not create stock alerts and base stock remains supported', () => {
+    expect(stockAlerts([{ ...product, is_active: false }])).toEqual([]);
+    expect(stockAlerts([{ ...product, variants: [], stock: 4 }])).toEqual([
+      { productId: 'shirt', productName: product.name, variantId: null, optionLabel: 'Whole listing', stock: 4, status: 'low_stock' },
+    ]);
   });
 });

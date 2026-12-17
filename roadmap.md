@@ -14,4 +14,5 @@
 - [x] Carry selected options, prices and delivery through customer purchases and saved order details; test desktop and phone.
 - [x] Strengthen seller policies and record renewed acceptance with minimum one-province delivery coverage.
 - [x] Show coverage to customers, enforce it at checkout, and verify seller/customer flows.
-- [ ] Improve individual size/color entry with separate stock and optional prices; verify the seller form on desktop and phone.
+- [x] Improve individual size/color entry with separate stock and optional prices; verify the seller form on desktop and phone.
+- [x] Add individual size/color low-stock alerts and verify restocking on desktop and phone.
