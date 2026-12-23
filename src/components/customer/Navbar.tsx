@@ -96,13 +96,13 @@ export default function Navbar({ onCartOpen, onSearch, searchQuery, onPageChange
     <nav ref={boxRef} className="sticky top-0 z-40 bg-card/95 backdrop-blur border-b border-border shadow-sm">
       <div className="max-w-7xl mx-auto px-4">
         <div className="flex items-center h-16 gap-4">
-          <button onClick={() => { onSearch(''); onPageChange('home'); }} className="flex-shrink-0">
-            <img src="/assets/images/f5843efc-6c3d-47ff-b16f-26605943a43c.png" alt="Wearza" className="h-8 object-contain" />
+          <button aria-label="Wearza home" onClick={() => { onSearch(''); onPageChange('home'); }} className="flex-shrink-0">
+            <img src="/assets/images/f5843efc-6c3d-47ff-b16f-26605943a43c.png" alt="Wearza" className="h-9 w-24 object-contain" />
           </button>
           <div className="flex-1 max-w-2xl hidden md:block">{searchBox}</div>
           <div className="flex items-center gap-1 ml-auto">
-            <button onClick={() => onPageChange('orders')} className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium text-foreground hover:bg-muted">
-              <User size={16} /><span>Orders</span>
+            <button onClick={() => onPageChange('orders')} className="flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium text-foreground hover:bg-muted">
+              <User size={16} /><span>My Orders</span>
             </button>
             <button onClick={onCartOpen} aria-label="Cart" className="relative w-10 h-10 flex items-center justify-center rounded-full hover:bg-muted">
               <ShoppingCart size={19} className="text-foreground" />

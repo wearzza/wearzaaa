@@ -19,3 +19,5 @@
 - [x] Simplify add-product into tap sizes/colors + one stock table, show per-option stock to customers; verify on desktop and phone.
 
 - [x] Clarify shopper size/color stock and improve search suggestions, matches and filters; verify desktop and phone.
+
+- [ ] Simplify shopper homepage, cards and navigation with clear next steps; verify desktop and phone.
