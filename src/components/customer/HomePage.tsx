@@ -28,10 +28,13 @@ export default function HomePage({ onProductClick, onCategoryClick, searchQuery,
   const [banner, setBanner] = useState<Banner | null>(null);
   const [loading, setLoading] = useState(true);
   const cats = useCategories();
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     async function load() {
       setLoading(true);
+      setLoadError(false);
+      try {
       const [p, s, b] = await Promise.all([
         loadPublicProducts(),
         loadPublicSellers(),
@@ -40,12 +43,14 @@ export default function HomePage({ onProductClick, onCategoryClick, searchQuery,
       setProducts(searchQuery ? p : p.slice(0, 60));
       setSellers(s.slice(0, 12));
       setBanner(b.data as Banner || null);
-      setLoading(false);
+      } catch { setLoadError(true); } finally { setLoading(false); }
     }
     load();
   }, [!!searchQuery]);
 
   const filtered = searchQuery ? searchProducts(products, searchQuery, cats) : products;
+
+  if (loadError) return <div role="alert" className="max-w-7xl mx-auto p-8 text-center">Could not load products. <button className="text-primary font-bold" onClick={() => window.location.reload()}>Try again</button></div>;
 
   if (searchQuery) {
     return <SearchResults key={searchQuery} query={searchQuery} products={products} cats={cats} loading={loading} onProductClick={onProductClick} />;

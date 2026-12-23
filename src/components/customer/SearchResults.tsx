@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Product } from '../../lib/supabase';
 import ProductCard from './ProductCard';
 import { Category, searchProducts } from '../../lib/catalog';
+import { filterSearchProducts, matchingOptionPrices } from '../../lib/productSearch';
 import { SlidersHorizontal } from 'lucide-react';
 
 type Sort = 'best' | 'low' | 'high' | 'new' | 'rating';
@@ -13,6 +14,12 @@ export default function SearchResults({ query, products, cats, loading, onProduc
   const [sort, setSort] = useState<Sort>('best');
   const [minRating, setMinRating] = useState(0);
   const [onSale, setOnSale] = useState(false);
+  const [size, setSize] = useState('');
+  const [color, setColor] = useState('');
+  const [inStock, setInStock] = useState(false);
+  const [freeDelivery, setFreeDelivery] = useState(false);
+  const filters = { category: cat, min: PRICES[price].min, max: PRICES[price].max, rating: minRating, sale: onSale, size, color, inStock, freeDelivery };
+  const reset = () => { setCat(''); setPrice(0); setMinRating(0); setOnSale(false); setSize(''); setColor(''); setInStock(false); setFreeDelivery(false); };
 
   const matched = useMemo(() => searchProducts(products, query, cats), [products, query, cats]);
   const fallback = useMemo(() => {
@@ -30,17 +37,14 @@ export default function SearchResults({ query, products, cats, loading, onProduc
   }, [matched]);
 
   const list = useMemo(() => {
-    const pr = PRICES[price];
-    let r = matched.filter(p => {
-      const cs = p.categories?.length ? p.categories : [p.category];
-      return (!cat || (cs as string[]).includes(cat)) && p.real_price >= pr.min && p.real_price <= pr.max && (p.avg_rating || 0) >= minRating && (!onSale || (p.cut_price && p.cut_price > p.real_price));
-    });
-    if (sort === 'low') r = [...r].sort((a, b) => a.real_price - b.real_price);
-    if (sort === 'high') r = [...r].sort((a, b) => b.real_price - a.real_price);
+    let r = filterSearchProducts(matched, filters);
+    const optionPrice = (p: Product) => Math.min(...matchingOptionPrices(p, filters));
+    if (sort === 'low') r = [...r].sort((a, b) => optionPrice(a) - optionPrice(b));
+    if (sort === 'high') r = [...r].sort((a, b) => optionPrice(b) - optionPrice(a));
     if (sort === 'new') r = [...r].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
     if (sort === 'rating') r = [...r].sort((a, b) => (b.avg_rating || 0) - (a.avg_rating || 0));
     return r;
-  }, [matched, cat, price, sort, minRating, onSale]);
+  }, [matched, cat, price, sort, minRating, onSale, size, color, inStock, freeDelivery]);
 
   const chip = (on: boolean) => `px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-colors ${on ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-foreground border-border hover:bg-muted'}`;
 
@@ -65,7 +69,14 @@ export default function SearchResults({ query, products, cats, loading, onProduc
             <button className={chip(!cat)} onClick={() => setCat('')}>All ({matched.length})</button>
             {cats.filter(c => catCounts.has(c.slug)).map(c => <button key={c.slug} className={chip(cat === c.slug)} onClick={() => setCat(cat === c.slug ? '' : c.slug)}>{c.icon} {c.label} ({catCounts.get(c.slug)})</button>)}
           </div>
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="text-xs font-semibold">Size <select aria-label="Filter by size" value={size} onChange={e => setSize(e.target.value)} className="border border-border rounded-lg bg-card p-2"><option value="">All sizes</option>{[...new Set(matched.flatMap(p => (p.variants || []).map(v => v.size)))].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+            <label className="text-xs font-semibold">Color <select aria-label="Filter by color" value={color} onChange={e => setColor(e.target.value)} className="border border-border rounded-lg bg-card p-2"><option value="">All colors</option>{[...new Set(matched.flatMap(p => (p.variants || []).map(v => v.color)))].map(v => <option key={v} value={v}>{v}</option>)}</select></label>
+            <button aria-pressed={inStock} className={chip(inStock)} onClick={() => setInStock(!inStock)}>In stock only</button>
+            <button aria-pressed={freeDelivery} className={chip(freeDelivery)} onClick={() => setFreeDelivery(!freeDelivery)}>Free delivery</button>
+            <button onClick={reset} className="text-xs font-bold text-primary px-2 py-2">Clear all filters</button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
             {PRICES.map((p, i) => <button key={p.l} className={chip(price === i)} onClick={() => setPrice(i)}>{p.l}</button>)}
             <button className={chip(minRating === 4)} onClick={() => setMinRating(minRating === 4 ? 0 : 4)}>★ 4 & up</button>
             <button className={chip(onSale)} onClick={() => setOnSale(!onSale)}>On sale</button>

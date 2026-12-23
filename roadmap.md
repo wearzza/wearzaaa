@@ -17,3 +17,5 @@
 - [x] Improve individual size/color entry with separate stock and optional prices; verify the seller form on desktop and phone.
 - [x] Add individual size/color low-stock alerts and verify restocking on desktop and phone.
 - [x] Simplify add-product into tap sizes/colors + one stock table, show per-option stock to customers; verify on desktop and phone.
+
+- [x] Clarify shopper size/color stock and improve search suggestions, matches and filters; verify desktop and phone.
