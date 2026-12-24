@@ -3,7 +3,7 @@ import { useCart } from '../../contexts/CartContext';
 import { cartKey, itemPrice, itemStock, selectionFor, sizeLabel } from '../../lib/productVariants';
 
 export default function CartDrawer({ open, onClose, onCheckout }: { open: boolean; onClose: () => void; onCheckout: () => void }) {
-  const { items, removeFromCart, updateQty, totalPrice, totalItems } = useCart();
+  const { items, removeFromCart, updateQty, totalPrice, totalItems, savingMessage, retryStorage, restoring } = useCart();
 
   return (
     <>
@@ -26,8 +26,12 @@ export default function CartDrawer({ open, onClose, onCheckout }: { open: boolea
           </button>
         </div>
 
+        <div className="px-5 pt-3 text-xs text-muted-foreground">
+          <p role="status">{savingMessage || 'Your cart is saved privately for return visits on this browser.'}</p>
+          {savingMessage.includes('could not') && <button onClick={retryStorage} className="mt-2 underline font-semibold">Retry cart storage</button>}
+        </div>
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-          {items.length === 0 ? (
+          {restoring ? <p className="text-sm text-muted-foreground">Your previous cart stays protected while we reconnect.</p> : items.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-center">
               <ShoppingBag size={48} className="text-gray-200 mb-4" />
               <p className="text-gray-500 font-medium">Your cart is empty</p>

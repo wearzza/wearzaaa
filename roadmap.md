@@ -22,3 +22,5 @@
 
 - [x] Restore a striking fashion banner and richer discovery while retaining clear shopping choices.
 - [x] Verify homepage, navigation, search and failure handling on desktop and phone.
+- [ ] Save guest carts privately in Lovable Cloud and restore options/quantities on return visits.
+- [ ] Verify repeated visits, cart updates/removal, and existing guest order tracking.

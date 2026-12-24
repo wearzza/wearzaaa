@@ -127,6 +127,13 @@
       "when": 1796482597144,
       "tag": "0017_preserve_private_guest_order_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798125818719,
+      "tag": "0018_private_guest_carts",
+      "breakpoints": true
     }
   ]
 }

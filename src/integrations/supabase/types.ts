@@ -169,6 +169,25 @@ export type Database = {
           },
         ]
       }
+      guest_carts: {
+        Row: {
+          items: NonNullable<Json>
+          token_hash: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          items?: NonNullable<Json>
+          token_hash: string
+          updated_at?: string
+        }
+        Update: {
+          items?: NonNullable<Json>
+          token_hash?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string | null
@@ -824,6 +843,10 @@ export type Database = {
       }
       wearza_find_order: {
         Args: { _order_number: string; _phone: string }
+        Returns: Json
+      }
+      wearza_guest_cart: {
+        Args: { _items?: Json; _token: string }
         Returns: Json
       }
       wearza_logout: { Args: Record<PropertyKey, never>; Returns: boolean }
