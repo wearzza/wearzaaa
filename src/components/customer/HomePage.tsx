@@ -4,7 +4,8 @@ import ProductCard from './ProductCard';
 import SearchResults from './SearchResults';
 import { useCategories, searchProducts } from '../../lib/catalog';
 import { loadPublicProducts, loadPublicSellers } from '../../lib/storefront';
-import { Shield, PackageCheck, Truck, ChevronRight, ArrowRight } from 'lucide-react';
+import fashionImage from '../../assets/wearza-fashion.asset.json';
+import { Shield, PackageCheck, Truck, ChevronRight, ArrowRight, Sparkles } from 'lucide-react';
 
 interface Props {
   onProductClick: (p: Product) => void;
@@ -53,32 +54,37 @@ export default function HomePage({ onProductClick, onCategoryClick, searchQuery,
   return (
     <div className="pb-8">
       <div className="max-w-7xl mx-auto px-4 pt-5">
-        <section className="rounded-2xl border border-border bg-card p-5 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div className="max-w-xl">
-            <p className="text-xs font-bold tracking-widest uppercase text-primary mb-2">Your style. Your choice.</p>
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground leading-tight">Find your next everyday favorite.</h1>
-            <p className="text-sm sm:text-base text-muted-foreground mt-3">Explore clothing from Nepal’s shops. Choose your size, check the stock, and pay when it arrives.</p>
-            <a href="#browse-products" className="inline-flex items-center gap-2 mt-5 rounded-xl bg-primary text-primary-foreground font-semibold text-sm px-5 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">Explore products <ArrowRight size={16} /></a>
+        <section aria-label="Discover your style" className="fashion-banner rounded-3xl overflow-hidden border border-border">
+          <div className="fashion-banner-copy relative z-10 p-6 sm:p-10 lg:p-12">
+            <p className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.18em] uppercase text-primary mb-5"><Sparkles size={15} /> The Wearza edit</p>
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-foreground leading-[1.06]">Everyday looks.<br /><span className="text-primary">Extraordinary you.</span></h1>
+            <p className="text-sm sm:text-base text-muted-foreground mt-5 max-w-sm leading-relaxed">Discover your next favorite from Nepal’s shops. Your colors. Your fit. Your style.</p>
+            <div className="flex flex-wrap gap-3 mt-7">
+              <a href="#browse-products" className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground font-bold text-sm px-5 py-3.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary shadow-lg shadow-primary/20">Discover the collection <ArrowRight size={17} /></a>
+              <a href="#shop-categories" className="inline-flex items-center gap-2 rounded-xl bg-card/90 border border-border text-foreground font-semibold text-sm px-5 py-3.5">Find your style <ChevronRight size={16} /></a>
+            </div>
+            <p className="text-xs text-muted-foreground mt-6">Choose your size & color · Check real stock · Pay on delivery</p>
           </div>
-          <div className="sm:w-60 shrink-0 rounded-xl bg-muted/70 p-4 space-y-4">
-            {[{ icon: Shield, title: 'Verified shops', text: 'Know who you’re buying from' }, { icon: Truck, title: 'Pay on delivery', text: 'Cash on Delivery available' }, { icon: PackageCheck, title: 'Track your order', text: 'No account needed' }].map(item => <div key={item.title} className="flex gap-3 items-start"><item.icon size={19} className="text-primary shrink-0 mt-0.5" /><div><p className="font-semibold text-sm text-foreground">{item.title}</p><p className="text-xs text-muted-foreground mt-0.5">{item.text}</p></div></div>)}
-          </div>
+          <div className="fashion-banner-art"><img src={fashionImage.url} alt="Everyday fashion inspiration in warm neutral colors" width="1536" height="1024" fetchPriority="high" className="w-full h-full object-cover" /></div>
         </section>
-        {banner && <button onClick={() => onCategoryClick(banner.button_link || 'women')} className="mt-3 w-full rounded-xl bg-primary/5 border border-primary/15 text-left p-4 flex items-center justify-between gap-4"><span><span className="block font-semibold text-foreground">{banner.title}</span>{banner.subtitle && <span className="text-sm text-muted-foreground">{banner.subtitle}</span>}</span><span className="text-sm font-semibold text-primary flex items-center gap-1 shrink-0">{banner.button_text || 'Explore'}<ChevronRight size={16} /></span></button>}
+        <div className="grid grid-cols-1 sm:grid-cols-3 bg-card rounded-2xl border border-border mt-4 divide-y sm:divide-y-0 sm:divide-x divide-border">
+          {[{ icon: Shield, title: 'Shop with confidence', text: 'Discover verified shops' }, { icon: Truck, title: 'Cash on delivery', text: 'Check your shop’s delivery coverage' }, { icon: PackageCheck, title: 'Stay in the loop', text: 'Track orders without an account' }].map(item => <div key={item.title} className="flex gap-3 items-center px-5 py-4"><span className="rounded-xl bg-primary/10 p-2.5 text-primary"><item.icon size={20} /></span><div><p className="font-bold text-sm text-foreground">{item.title}</p><p className="text-xs text-muted-foreground mt-0.5">{item.text}</p></div></div>)}
+        </div>
+        {banner && <button onClick={() => onCategoryClick(banner.button_link || 'women')} className="mt-4 w-full rounded-2xl bg-foreground text-primary-foreground text-left p-5 sm:p-6 flex items-center justify-between gap-4 overflow-hidden relative">{banner.image_url && <img src={banner.image_url} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover opacity-20" />}<span className="relative"><span className="block font-bold text-xl">{banner.title}</span>{banner.subtitle && <span className="block text-sm mt-1">{banner.subtitle}</span>}</span><span className="relative text-sm font-bold flex items-center gap-1 shrink-0">{banner.button_text || 'Explore'}<ChevronRight size={16} /></span></button>}
       </div>
 
-      <section aria-label="Shop by category" className="max-w-7xl mx-auto px-4 mt-6">
-        <h2 className="text-lg font-bold text-foreground mb-3">What are you looking for?</h2>
-        <div className="flex flex-wrap gap-2">
-          {cats.map(cat => <button key={cat.slug} onClick={() => onCategoryClick(cat.slug)} className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-3 text-sm font-semibold text-foreground hover:border-primary hover:bg-primary/5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><span aria-hidden="true">{cat.icon || '🏷️'}</span>{cat.label}<ChevronRight size={14} className="text-muted-foreground" /></button>)}
+      <section id="shop-categories" aria-label="Shop by category" className="max-w-7xl mx-auto px-4 mt-6">
+        <h2 className="text-lg font-bold text-foreground mb-3">A style for every side of you</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {cats.map(cat => <button key={cat.slug} onClick={() => onCategoryClick(cat.slug)} className="group flex flex-col items-start gap-3 rounded-2xl border border-border bg-card px-4 py-5 text-sm font-bold text-foreground hover:border-primary hover:bg-primary/5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><span aria-hidden="true" className="text-3xl rounded-xl bg-muted p-3">{cat.icon || '🏷️'}</span><span className="flex items-center justify-between w-full">{cat.label}<ChevronRight size={14} className="text-muted-foreground group-hover:text-primary" /></span></button>)}
         </div>
       </section>
 
       {/* Featured */}
       <div id="browse-products" className="max-w-7xl mx-auto px-4 mt-7 scroll-mt-48">
         <div className="flex items-center justify-between mb-4">
-          <div><h2 className="text-lg font-bold text-foreground">Explore products</h2><p className="text-xs text-muted-foreground mt-1">Clear prices. Real options. Find what fits you.</p></div>
-          <button onClick={() => onCategoryClick('men')} className="text-sm font-semibold flex items-center gap-1 text-primary">See all <ChevronRight size={14} /></button>
+          <div><h2 className="text-lg font-bold text-foreground">Explore products</h2><p className="text-xs text-muted-foreground mt-1">Find a new favorite. Make it yours.</p></div>
+          <a href="#shop-categories" className="text-sm font-semibold flex items-center gap-1 text-primary">Browse categories <ChevronRight size={14} /></a>
         </div>
         {loading ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">

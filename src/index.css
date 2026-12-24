@@ -19,6 +19,7 @@ body {
   --muted-foreground: 215 14% 43%;
   --border: 210 16% 89%;
   --destructive: 0 72% 48%;
+  --fashion-surface: 37 54% 92%;
   --primary-chart: hsl(var(--primary));
   --chart-track: hsl(var(--border));
   --chart-blue: hsl(202 69% 46%);
@@ -71,3 +72,19 @@ body {
 
 .line-clamp-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+@layer components {
+  .fashion-banner { position: relative; background: hsl(var(--fashion-surface)); min-height: 470px; }
+  .fashion-banner-copy { width: 55%; }
+  .fashion-banner-art { position: absolute; inset: 0 0 0 30%; }
+  .fashion-banner-art img { object-position: center top; }
+  .fashion-banner-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, hsl(var(--fashion-surface)), hsl(var(--fashion-surface) / 0) 38%); }
+  @media (max-width: 767px) {
+    .fashion-banner { min-height: 0; display: flex; flex-direction: column; }
+    .fashion-banner-copy { width: 100%; }
+    .fashion-banner-art { position: relative; inset: auto; height: 280px; margin-top: -15px; }
+    .fashion-banner-art img { object-position: right center; }
+    .fashion-banner-art::after { background: linear-gradient(180deg, hsl(var(--fashion-surface)), hsl(var(--fashion-surface) / 0) 25%); }
+  }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }

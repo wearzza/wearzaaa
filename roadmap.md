@@ -20,4 +20,5 @@
 
 - [x] Clarify shopper size/color stock and improve search suggestions, matches and filters; verify desktop and phone.
 
-- [ ] Simplify shopper homepage, cards and navigation with clear next steps; verify desktop and phone.
+- [x] Restore a striking fashion banner and richer discovery while retaining clear shopping choices.
+- [x] Verify homepage, navigation, search and failure handling on desktop and phone.

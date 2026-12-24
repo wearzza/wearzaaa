@@ -22,10 +22,11 @@ export default function ProductCard({ product, onClick }: { product: Product; on
   return (
     <div
       onClick={onClick}
-      className="bg-card rounded-2xl border border-border overflow-hidden cursor-pointer group flex flex-col h-full hover:border-primary/40 transition-colors"
+      className="bg-card rounded-2xl border border-border overflow-hidden cursor-pointer group flex flex-col h-full hover:border-primary/40 hover:shadow-lg transition-shadow"
     >
       <div className="relative overflow-hidden bg-muted" style={{ paddingBottom: '100%' }}>
         <img
+          loading="lazy" decoding="async"
           src={product.image_urls[0] || 'https://images.pexels.com/photos/1536619/pexels-photo-1536619.jpeg?auto=compress&cs=tinysrgb&w=400'}
           alt={product.name}
           className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
